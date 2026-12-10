@@ -1,5 +1,6 @@
 """Chinenguo public site. Validates booking requests; does not retain client data."""
 import os, json, re, secrets
+import portal
 from datetime import date
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -25,6 +26,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         p=urlparse(self.path).path
+        if portal.handles_get(self,p):return
         if p=='/api/status':return self.j(200,{'ready':True,'mode':'client-delivery'})
         if p=='/':self.path='/index.html';return super().do_GET()
         if p in FILES:return super().do_GET()
@@ -35,6 +37,7 @@ class Handler(SimpleHTTPRequestHandler):
         if p in FILES:return super().do_HEAD()
         self.send_error(404)
     def do_POST(self):
+        if portal.handles_post(self,urlparse(self.path).path):return
         if urlparse(self.path).path!='/api/enquiries':return self.j(404,{'error':'Not found'})
         if self.headers.get_content_type()!='application/json':return self.j(415,{'error':'JSON required'})
         origin=self.headers.get('Origin')
